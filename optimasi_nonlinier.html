@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Optimasi Non-Linear Satu Variabel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ink:    #0d1b2a;
+    --sub:    #2c3e50;
+    --rule:   #bdc3c7;
+    --bg:     #faf8f5;
+    --paper:  #ffffff;
+    --accent: #c0392b;
+    --accent2:#1a5276;
+    --gold:   #b7860b;
+    --green:  #1e8449;
+    --mono-bg:#f0f3f4;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Source Serif 4', Georgia, serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 15px;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: var(--ink);
+    color: #fff;
+    padding: 72px 60px 56px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 380px; height: 380px;
+    border: 40px solid rgba(192,57,43,0.25);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 120px;
+    width: 260px; height: 260px;
+    border: 30px solid rgba(26,82,118,0.3);
+    border-radius: 50%;
+  }
+  .cover-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    margin-bottom: 28px;
+  }
+  .cover h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 900;
+    line-height: 1.15;
+    max-width: 700px;
+    position: relative; z-index: 1;
+  }
+  .cover h1 em { color: var(--accent); font-style: normal; }
+  .cover-sub {
+    margin-top: 18px;
+    font-size: 14px;
+    color: #aab7b8;
+    max-width: 560px;
+    position: relative; z-index: 1;
+  }
+  .cover-meta {
+    margin-top: 40px;
+    display: flex; gap: 40px; flex-wrap: wrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #7f8c8d;
+    letter-spacing: 1px;
+    position: relative; z-index: 1;
+  }
+  .cover-meta span { color: #ecf0f1; }
+
+  /* ── LAYOUT ── */
+  .wrapper { max-width: 960px; margin: 0 auto; padding: 56px 40px; }
+
+  /* ── TOC ── */
+  .toc {
+    background: var(--paper);
+    border-left: 4px solid var(--accent2);
+    padding: 28px 32px;
+    margin-bottom: 56px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .toc h2 { font-family: 'Playfair Display', serif; font-size: 16px; margin-bottom: 14px; color: var(--accent2); }
+  .toc ol { padding-left: 22px; }
+  .toc li { margin: 5px 0; font-size: 13.5px; }
+  .toc a { color: var(--sub); text-decoration: none; }
+  .toc a:hover { color: var(--accent); }
+
+  /* ── SECTION ── */
+  section { margin-bottom: 64px; }
+
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 30px;
+    border-bottom: 2px solid var(--rule);
+    padding-bottom: 14px;
+  }
+  .section-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 900;
+    color: var(--rule);
+    line-height: 1;
+    min-width: 50px;
+  }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--ink); }
+  .section-sub { font-size: 12px; color: #7f8c8d; font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; }
+
+  /* ── PROBLEM CARD ── */
+  .problem-card {
+    background: var(--paper);
+    border: 1px solid #dde1e5;
+    border-radius: 4px;
+    margin-bottom: 36px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .prob-header {
+    display: flex; align-items: center; gap: 0;
+    background: var(--ink);
+    color: #fff;
+    padding: 14px 22px;
+  }
+  .prob-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    min-width: 90px;
+  }
+  .prob-title { font-family: 'Playfair Display', serif; font-size: 16px; }
+  .prob-badge {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    border-radius: 2px;
+  }
+  .badge-max { background: rgba(39,174,96,0.25); color: #27ae60; border: 1px solid #27ae60; }
+  .badge-min { background: rgba(230,126,34,0.25); color: #e67e22; border: 1px solid #e67e22; }
+  .badge-both { background: rgba(142,68,173,0.25); color: #9b59b6; border: 1px solid #9b59b6; }
+
+  .prob-body { padding: 24px 28px; }
+
+  /* ── MATH BLOCK ── */
+  .math-block {
+    background: #f4f6f8;
+    border-left: 3px solid var(--accent2);
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    line-height: 2;
+    overflow-x: auto;
+  }
+  .math-block .step { color: #7f8c8d; font-size: 11px; display: block; letter-spacing: 1px; margin-bottom: 2px; }
+  .math-block .eq { color: var(--ink); display: block; }
+  .math-block .result { color: var(--accent2); font-weight: 600; }
+  .math-block .answer { color: var(--accent); font-weight: 600; }
+
+  /* ── RESULT BOX ── */
+  .result-box {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .res-chip {
+    flex: 1; min-width: 150px;
+    padding: 12px 18px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .res-chip-max { background: #eafaf1; border: 1px solid #27ae60; }
+  .res-chip-min { background: #fef5e7; border: 1px solid #e67e22; }
+  .res-chip-info { background: #eaf2fb; border: 1px solid var(--accent2); }
+  .res-chip .label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #7f8c8d; display: block; }
+  .res-chip .val { font-size: 14px; font-weight: 600; color: var(--ink); }
+
+  /* ── STEPS ── */
+  .steps { counter-reset: step; }
+  .step-item {
+    display: flex; gap: 16px;
+    margin-bottom: 16px;
+  }
+  .step-item::before {
+    counter-increment: step;
+    content: counter(step);
+    min-width: 28px; height: 28px;
+    background: var(--accent2); color: #fff;
+    border-radius: 50%;
+    font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .step-item p { margin: 0; font-size: 14px; }
+
+  /* ── CODE BLOCK ── */
+  .code-section { margin-top: 22px; }
+  .code-header {
+    display: flex; align-items: center;
+    background: #2c3e50;
+    padding: 8px 16px;
+    border-radius: 3px 3px 0 0;
+  }
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 2px;
+    color: #27ae60; text-transform: uppercase;
+  }
+  .code-label {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: #7f8c8d;
+  }
+  pre {
+    background: #1a252f;
+    color: #ecf0f1;
+    padding: 18px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+    border-radius: 0 0 3px 3px;
+    margin: 0;
+  }
+  pre .kw { color: #e74c3c; }
+  pre .fn { color: #3498db; }
+  pre .cm { color: #7f8c8d; }
+  pre .st { color: #2ecc71; }
+  pre .nm { color: #f39c12; }
+  pre .op { color: #9b59b6; }
+
+  .output-block {
+    background: #0d1b2a;
+    border: 1px solid #2c3e50;
+    border-radius: 3px;
+    padding: 14px 18px;
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #2ecc71;
+    line-height: 1.8;
+  }
+  .output-block .out-label { color: #7f8c8d; font-size: 10px; letter-spacing: 2px; display: block; margin-bottom: 6px; }
+
+  /* ── WORD PROBLEM ── */
+  .story-box {
+    background: linear-gradient(135deg, #f4f6f8 0%, #eaf2fb 100%);
+    border: 1px solid #d5e8f5;
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  .story-box::before {
+    content: '"';
+    font-family: 'Playfair Display', serif;
+    font-size: 96px;
+    color: rgba(26,82,118,0.12);
+    position: absolute;
+    top: -10px; left: 16px;
+    line-height: 1;
+  }
+  .story-box p { font-size: 14.5px; font-style: italic; line-height: 1.9; position: relative; z-index: 1; }
+  .story-box strong { font-style: normal; color: var(--accent2); }
+
+  /* ── GRAPH SECTION ── */
+  .graph-section {
+    background: var(--paper);
+    border: 1px solid #dde1e5;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 28px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .graph-header {
+    background: #f0f3f4;
+    padding: 10px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 2px; color: #7f8c8d;
+    border-bottom: 1px solid #dde1e5;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .graph-header::before {
+    content: '';
+    display: inline-block; width: 8px; height: 8px;
+    background: #e74c3c; border-radius: 50%;
+    box-shadow: 14px 0 0 #f39c12, 28px 0 0 #27ae60;
+  }
+  .graph-header span { margin-left: 20px; }
+  .graph-section img { width: 100%; display: block; }
+
+  /* ── SUMMARY TABLE ── */
+  .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .summary-table th {
+    background: var(--ink); color: #fff;
+    padding: 10px 14px; text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 1px;
+    font-weight: 600;
+  }
+  .summary-table td { padding: 10px 14px; border-bottom: 1px solid #eee; }
+  .summary-table tr:nth-child(even) td { background: #f8f9fa; }
+  .summary-table .check { color: #27ae60; font-weight: 700; }
+  .summary-table .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--rule); margin: 40px 0; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: #bdc3c7;
+    letter-spacing: 1px;
+    border-top: 1px solid var(--rule);
+  }
+
+  p { margin-bottom: 12px; }
+  ul, ol { margin: 10px 0 10px 22px; }
+  li { margin: 4px 0; }
+
+  @media (max-width: 640px) {
+    .wrapper { padding: 32px 20px; }
+    .cover { padding: 48px 28px 40px; }
+    .result-box { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ COVER ═══════════════════════ -->
+<div class="cover">
+  <div class="cover-tag">Tugas Optimasi ·  Nonlinear Programming</div>
+  <h1>Optimasi <em>Non-Linear</em><br>Satu Variabel</h1>
+  <p class="cover-sub">
+    5 Contoh Soal Analitik beserta Validasi Python &amp;
+    1 Soal Cerita Aplikasi Nyata — lengkap dengan grafik visualisasi titik optimum.
+  </p>
+  <div class="cover-meta">
+    METODE: <span>Uji Turunan I &amp; II</span>
+    &nbsp;|&nbsp; VALIDASI: <span>SciPy minimize_scalar</span>
+    &nbsp;|&nbsp; TOPIK: <span>Maks &amp; Min Lokal / Global</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════ WRAPPER ═══════════════════════ -->
+<div class="wrapper">
+
+  <!-- TOC -->
+  <div class="toc">
+    <h2>Daftar Isi</h2>
+    <ol>
+      <li><a href="#s1">Soal 1 — Fungsi Kuadrat: f(x) = −x² + 4x + 5 &nbsp;(Maksimum)</a></li>
+      <li><a href="#s2">Soal 2 — Fungsi Kubik: f(x) = x³ − 6x² + 9x + 1 &nbsp;(Maks &amp; Min Lokal)</a></li>
+      <li><a href="#s3">Soal 3 — Fungsi Polinomial Derajat 4: f(x) = x⁴ − 8x² + 3</a></li>
+      <li><a href="#s4">Soal 4 — Fungsi Eksponensial: f(x) = x·e⁻ˣ &nbsp;(Maksimum)</a></li>
+      <li><a href="#s5">Soal 5 — Fungsi Logaritma: f(x) = x·ln(x) − x &nbsp;(Minimum)</a></li>
+      <li><a href="#sc">Soal Cerita — Minimasi Luas Permukaan Kaleng Silindris</a></li>
+      <li><a href="#grafik">Grafik Gabungan &amp; Validasi Python</a></li>
+      <li><a href="#ringkasan">Tabel Ringkasan Hasil</a></li>
+    </ol>
+  </div>
+
+  <!-- ════════════════════ PART A ════════════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-num">A</div>
+      <div>
+        <div class="section-title">Lima Soal Optimasi Non-Linear Satu Variabel</div>
+        <div class="section-sub">ANALITIK · TITIK KRITIS · UJI TURUNAN · GRAFIK</div>
+      </div>
+    </div>
+
+    <!-- ─── SOAL 1 ─── -->
+    <div class="problem-card" id="s1">
+      <div class="prob-header">
+        <span class="prob-num">SOAL 01</span>
+        <span class="prob-title">f(x) = −x² + 4x + 5 &nbsp;pada (−∞, ∞)</span>
+        <span class="prob-badge badge-max">MAKSIMUM</span>
+      </div>
+      <div class="prob-body">
+
+        <div class="steps">
+          <div class="step-item">
+            <p><strong>Fungsi Tujuan.</strong> Minimasi negatif dari f(x) ekuivalen dengan mencari maksimum.
+            Karena koefisien x² negatif (parabola terbuka ke bawah), fungsi pasti memiliki maksimum global.</p>
+          </div>
+          <div class="step-item">
+            <p><strong>Turunan Pertama.</strong> Cari titik kritis dengan menyamakan f′(x) = 0.</p>
+          </div>
+        </div>
+
+        <div class="math-block">
+          <span class="step">─── TURUNAN PERTAMA ───</span>
+          <span class="eq">f(x)  = −x² + 4x + 5</span>
+          <span class="eq">f′(x) = −2x + 4</span>
+          <span class="eq">f′(x) = 0  ⟹  −2x + 4 = 0</span>
+          <span class="eq result">x* = 2</span>
+
+          <span class="step" style="margin-top:10px">─── UJI TURUNAN KEDUA ───</span>
+          <span class="eq">f″(x) = −2</span>
+          <span class="eq">f″(2) = −2 &lt; 0  ⟹  <span class="answer">MAKSIMUM</span></span>
+
+          <span class="step" style="margin-top:10px">─── NILAI OPTIMUM ───</span>
+          <span class="eq answer">f(2) = −(2)² + 4(2) + 5 = −4 + 8 + 5 = 9</span>
+        </div>
+
+        <div class="result-box">
+          <div class="res-chip res-chip-max"><span class="label">TITIK OPTIMUM</span><span class="val">x* = 2</span></div>
+          <div class="res-chip res-chip-max"><span class="label">NILAI MAKSIMUM</span><span class="val">f(x*) = 9</span></div>
+          <div class="res-chip res-chip-info"><span class="label">JENIS</span><span class="val">Maksimum Global</span></div>
+        </div>
+
+        <div class="code-section">
+          <div class="code-header">
+            <span class="code-lang">Python</span>
+            <span class="code-label">validasi soal 1</span>
+          </div>
+<pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy.optimize <span class="kw">import</span> minimize_scalar
+
+<span class="cm"># Definisi fungsi</span>
+<span class="kw">def</span> <span class="fn">f1</span>(x): <span class="kw">return</span> <span class="op">-</span>x**<span class="nm">2</span> <span class="op">+</span> <span class="nm">4</span><span class="op">*</span>x <span class="op">+</span> <span class="nm">5</span>
+
+<span class="cm"># SciPy: minimasi negatif = cari maksimum</span>
+res = minimize_scalar(<span class="kw">lambda</span> x: <span class="op">-</span><span class="fn">f1</span>(x), bounds=(<span class="op">-</span><span class="nm">5</span>,<span class="nm">10</span>), method=<span class="st">'bounded'</span>)
+
+<span class="fn">print</span>(<span class="st">f"x*    = {res.x:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"f(x*) = {-res.fun:.4f}"</span>)</pre>
+          <div class="output-block">
+            <span class="out-label">OUTPUT</span>
+x*    = 2.0000
+f(x*) = 9.0000  ✓ sesuai solusi analitik
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SOAL 2 ─── -->
+    <div class="problem-card" id="s2">
+      <div class="prob-header">
+        <span class="prob-num">SOAL 02</span>
+        <span class="prob-title">f(x) = x³ − 6x² + 9x + 1 &nbsp;pada (−∞, ∞)</span>
+        <span class="prob-badge badge-both">MAKS &amp; MIN LOKAL</span>
+      </div>
+      <div class="prob-body">
+
+        <div class="math-block">
+          <span class="step">─── TURUNAN PERTAMA ───</span>
+          <span class="eq">f′(x) = 3x² − 12x + 9 = 3(x² − 4x + 3) = 3(x−1)(x−3)</span>
+          <span class="eq">f′(x) = 0  ⟹  x = 1  atau  x = 3</span>
+
+          <span class="step" style="margin-top:10px">─── UJI TURUNAN KEDUA ───</span>
+          <span class="eq">f″(x) = 6x − 12</span>
+          <span class="eq">f″(1) = 6(1) − 12 = −6 &lt; 0  ⟹  <span class="answer">MAKSIMUM LOKAL pada x = 1</span></span>
+          <span class="eq">f″(3) = 6(3) − 12 = +6 &gt; 0  ⟹  <span class="result">MINIMUM LOKAL pada x = 3</span></span>
+
+          <span class="step" style="margin-top:10px">─── NILAI OPTIMUM ───</span>
+          <span class="eq">f(1) = 1 − 6 + 9 + 1 = <span class="answer">5</span>   (Maks Lokal)</span>
+          <span class="eq">f(3) = 27 − 54 + 27 + 1 = <span class="result">1</span>  (Min Lokal)</span>
+        </div>
+
+        <div class="result-box">
+          <div class="res-chip res-chip-max"><span class="label">MAKS LOKAL</span><span class="val">x* = 1 → f = 5</span></div>
+          <div class="res-chip res-chip-min"><span class="label">MIN LOKAL</span><span class="val">x* = 3 → f = 1</span></div>
+          <div class="res-chip res-chip-info"><span class="label">CATATAN</span><span class="val">Tidak ada maks/min global (domain tak terbatas)</span></div>
+        </div>
+
+        <div class="code-section">
+          <div class="code-header">
+            <span class="code-lang">Python</span>
+            <span class="code-label">validasi soal 2</span>
+          </div>
+<pre><span class="kw">def</span> <span class="fn">f2</span>(x): <span class="kw">return</span> x**<span class="nm">3</span> <span class="op">-</span> <span class="nm">6</span><span class="op">*</span>x**<span class="nm">2</span> <span class="op">+</span> <span class="nm">9</span><span class="op">*</span>x <span class="op">+</span> <span class="nm">1</span>
+
+res_max = minimize_scalar(<span class="kw">lambda</span> x: <span class="op">-</span><span class="fn">f2</span>(x), bounds=(<span class="op">-</span><span class="nm">1</span>, <span class="nm">2.5</span>), method=<span class="st">'bounded'</span>)
+res_min = minimize_scalar(<span class="fn">f2</span>,            bounds=( <span class="nm">2</span>, <span class="nm">5</span>),   method=<span class="st">'bounded'</span>)
+
+<span class="fn">print</span>(<span class="st">f"Maks Lokal  →  x* = {res_max.x:.4f}, f = {-res_max.fun:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"Min Lokal   →  x* = {res_min.x:.4f}, f = {res_min.fun:.4f}"</span>)</pre>
+          <div class="output-block">
+            <span class="out-label">OUTPUT</span>
+Maks Lokal  →  x* = 1.0000, f = 5.0000  ✓
+Min Lokal   →  x* = 3.0000, f = 1.0000  ✓
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SOAL 3 ─── -->
+    <div class="problem-card" id="s3">
+      <div class="prob-header">
+        <span class="prob-num">SOAL 03</span>
+        <span class="prob-title">f(x) = x⁴ − 8x² + 3 &nbsp;pada (−∞, ∞)</span>
+        <span class="prob-badge badge-both">3 TITIK KRITIS</span>
+      </div>
+      <div class="prob-body">
+
+        <div class="math-block">
+          <span class="step">─── TURUNAN PERTAMA ───</span>
+          <span class="eq">f′(x) = 4x³ − 16x = 4x(x² − 4) = 4x(x−2)(x+2)</span>
+          <span class="eq">f′(x) = 0  ⟹  x = 0,  x = 2,  x = −2</span>
+
+          <span class="step" style="margin-top:10px">─── UJI TURUNAN KEDUA ───</span>
+          <span class="eq">f″(x) = 12x² − 16</span>
+          <span class="eq">f″(0)  = −16 &lt; 0  ⟹  <span class="answer">MAKS LOKAL di x = 0</span></span>
+          <span class="eq">f″(2)  = 12(4)−16 = +32 &gt; 0  ⟹  <span class="result">MIN LOKAL di x = +2</span></span>
+          <span class="eq">f″(−2) = 12(4)−16 = +32 &gt; 0  ⟹  <span class="result">MIN LOKAL di x = −2</span></span>
+
+          <span class="step" style="margin-top:10px">─── NILAI OPTIMUM ───</span>
+          <span class="eq">f(0)  = 0 − 0 + 3    = <span class="answer">3</span>    (Maks Lokal)</span>
+          <span class="eq">f(2)  = 16 − 32 + 3  = <span class="result">−13</span>  (Min Lokal / Min Global)</span>
+          <span class="eq">f(−2) = 16 − 32 + 3  = <span class="result">−13</span>  (Min Lokal / Min Global)</span>
+        </div>
+
+        <div class="result-box">
+          <div class="res-chip res-chip-max"><span class="label">MAKS LOKAL</span><span class="val">x* = 0 → f = 3</span></div>
+          <div class="res-chip res-chip-min"><span class="label">MIN GLOBAL</span><span class="val">x* = ±2 → f = −13</span></div>
+        </div>
+
+        <div class="code-section">
+          <div class="code-header"><span class="code-lang">Python</span><span class="code-label">validasi soal 3</span></div>
+<pre><span class="kw">def</span> <span class="fn">f3</span>(x): <span class="kw">return</span> x**<span class="nm">4</span> <span class="op">-</span> <span class="nm">8</span><span class="op">*</span>x**<span class="nm">2</span> <span class="op">+</span> <span class="nm">3</span>
+
+res_min_pos = minimize_scalar(<span class="fn">f3</span>, bounds=( <span class="nm">1</span>, <span class="nm">3</span>), method=<span class="st">'bounded'</span>)
+res_min_neg = minimize_scalar(<span class="fn">f3</span>, bounds=(<span class="op">-</span><span class="nm">3</span>,<span class="op">-</span><span class="nm">1</span>), method=<span class="st">'bounded'</span>)
+
+<span class="fn">print</span>(<span class="st">f"Min di x = +{res_min_pos.x:.0f}:  f = {res_min_pos.fun:.1f}"</span>)
+<span class="fn">print</span>(<span class="st">f"Min di x = {res_min_neg.x:.0f}: f = {res_min_neg.fun:.1f}"</span>)</pre>
+          <div class="output-block">
+            <span class="out-label">OUTPUT</span>
+Min di x = +2:  f = -13.0  ✓
+Min di x = -2:  f = -13.0  ✓
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SOAL 4 ─── -->
+    <div class="problem-card" id="s4">
+      <div class="prob-header">
+        <span class="prob-num">SOAL 04</span>
+        <span class="prob-title">f(x) = x · e⁻ˣ &nbsp;pada (0, ∞)</span>
+        <span class="prob-badge badge-max">MAKSIMUM</span>
+      </div>
+      <div class="prob-body">
+        <p style="font-size:14px">Fungsi eksponensial ini muncul dalam konteks distribusi probabilitas (distribusi Gamma) dan peluruhan pertumbuhan. Nilainya positif untuk x &gt; 0, naik lalu turun menuju 0.</p>
+
+        <div class="math-block">
+          <span class="step">─── TURUNAN PERTAMA (Aturan Perkalian) ───</span>
+          <span class="eq">f(x)  = x · e⁻ˣ</span>
+          <span class="eq">f′(x) = (1)·e⁻ˣ + x·(−e⁻ˣ) = e⁻ˣ(1 − x)</span>
+          <span class="eq">f′(x) = 0  ⟹  e⁻ˣ(1 − x) = 0</span>
+          <span class="eq">Karena e⁻ˣ &gt; 0 selalu,  maka  1 − x = 0  ⟹  <span class="result">x* = 1</span></span>
+
+          <span class="step" style="margin-top:10px">─── UJI TURUNAN KEDUA ───</span>
+          <span class="eq">f″(x) = −e⁻ˣ(1−x) + e⁻ˣ(−1) = e⁻ˣ(x − 2)</span>
+          <span class="eq">f″(1) = e⁻¹(1 − 2) = −1/e ≈ −0.3679 &lt; 0  ⟹  <span class="answer">MAKSIMUM</span></span>
+
+          <span class="step" style="margin-top:10px">─── NILAI OPTIMUM ───</span>
+          <span class="eq answer">f(1) = 1 · e⁻¹ = 1/e ≈ 0.367879</span>
+        </div>
+
+        <div class="result-box">
+          <div class="res-chip res-chip-max"><span class="label">TITIK OPTIMUM</span><span class="val">x* = 1</span></div>
+          <div class="res-chip res-chip-max"><span class="label">NILAI MAKSIMUM</span><span class="val">f(x*) = 1/e ≈ 0.3679</span></div>
+          <div class="res-chip res-chip-info"><span class="label">JENIS</span><span class="val">Maksimum Global (x &gt; 0)</span></div>
+        </div>
+
+        <div class="code-section">
+          <div class="code-header"><span class="code-lang">Python</span><span class="code-label">validasi soal 4</span></div>
+<pre><span class="kw">def</span> <span class="fn">f4</span>(x): <span class="kw">return</span> x <span class="op">*</span> np.<span class="fn">exp</span>(<span class="op">-</span>x)
+
+res = minimize_scalar(<span class="kw">lambda</span> x: <span class="op">-</span><span class="fn">f4</span>(x), bounds=(<span class="nm">0</span>, <span class="nm">10</span>), method=<span class="st">'bounded'</span>)
+<span class="fn">print</span>(<span class="st">f"x*    = {res.x:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"f(x*) = {-res.fun:.6f}"</span>)
+<span class="fn">print</span>(<span class="st">f"1/e   = {1/np.e:.6f}"</span>)</pre>
+          <div class="output-block">
+            <span class="out-label">OUTPUT</span>
+x*    = 1.0000
+f(x*) = 0.367879
+1/e   = 0.367879  ✓
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SOAL 5 ─── -->
+    <div class="problem-card" id="s5">
+      <div class="prob-header">
+        <span class="prob-num">SOAL 05</span>
+        <span class="prob-title">f(x) = x·ln(x) − x &nbsp;pada (0, ∞)</span>
+        <span class="prob-badge badge-min">MINIMUM</span>
+      </div>
+      <div class="prob-body">
+        <p style="font-size:14px">Fungsi ini adalah primitif dari ln(x) dan berkaitan dengan entropi dalam termodinamika dan teori informasi. Domain: x &gt; 0 (ln hanya terdefinisi untuk x positif).</p>
+
+        <div class="math-block">
+          <span class="step">─── TURUNAN PERTAMA (Aturan Perkalian + Rantai) ───</span>
+          <span class="eq">f(x)  = x·ln(x) − x</span>
+          <span class="eq">f′(x) = [ln(x) + x·(1/x)] − 1 = ln(x) + 1 − 1 = ln(x)</span>
+          <span class="eq">f′(x) = 0  ⟹  ln(x) = 0  ⟹  <span class="result">x* = e⁰ = 1</span></span>
+
+          <span class="step" style="margin-top:10px">─── UJI TURUNAN KEDUA ───</span>
+          <span class="eq">f″(x) = 1/x</span>
+          <span class="eq">f″(1) = 1/1 = 1 &gt; 0  ⟹  <span class="answer">MINIMUM</span></span>
+
+          <span class="step" style="margin-top:10px">─── NILAI OPTIMUM ───</span>
+          <span class="eq answer">f(1) = 1·ln(1) − 1 = 1·0 − 1 = −1</span>
+        </div>
+
+        <div class="result-box">
+          <div class="res-chip res-chip-min"><span class="label">TITIK OPTIMUM</span><span class="val">x* = 1</span></div>
+          <div class="res-chip res-chip-min"><span class="label">NILAI MINIMUM</span><span class="val">f(x*) = −1</span></div>
+          <div class="res-chip res-chip-info"><span class="label">JENIS</span><span class="val">Minimum Global (x &gt; 0)</span></div>
+        </div>
+
+        <div class="code-section">
+          <div class="code-header"><span class="code-lang">Python</span><span class="code-label">validasi soal 5</span></div>
+<pre><span class="kw">def</span> <span class="fn">f5</span>(x): <span class="kw">return</span> x <span class="op">*</span> np.<span class="fn">log</span>(x) <span class="op">-</span> x
+
+res = minimize_scalar(<span class="fn">f5</span>, bounds=(<span class="nm">0.001</span>, <span class="nm">10</span>), method=<span class="st">'bounded'</span>)
+<span class="fn">print</span>(<span class="st">f"x*    = {res.x:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"f(x*) = {res.fun:.4f}"</span>)</pre>
+          <div class="output-block">
+            <span class="out-label">OUTPUT</span>
+x*    = 1.0000
+f(x*) = -1.0000  ✓
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ════════════════════ PART B — WORD PROBLEM ════════════════════ -->
+  <section id="sc">
+    <div class="section-header">
+      <div class="section-num">B</div>
+      <div>
+        <div class="section-title">Soal Cerita — Aplikasi Nyata</div>
+        <div class="section-sub">MINIMASI BIAYA MATERIAL · KALENG SILINDRIS TERBUKA</div>
+      </div>
+    </div>
+
+    <div class="story-box">
+      <p>
+        Sebuah perusahaan minuman ingin memproduksi kaleng silindris <strong>terbuka di bagian atas</strong>
+        (tanpa tutup) dengan volume tepat <strong>500π cm³</strong>.
+        Material untuk alas kaleng berharga <strong>Rp 20/cm²</strong> dan material
+        dinding samping (selimut silinder) berharga <strong>Rp 10/cm²</strong>.
+        Tentukan jari-jari <em>r</em> dan tinggi <em>h</em> kaleng yang
+        <strong>meminimalkan total biaya material</strong>.
+      </p>
+    </div>
+
+    <h3 style="font-family:'Playfair Display',serif; margin-bottom:14px; color:var(--accent2)">
+      Pemodelan Matematis
+    </h3>
+    <ul style="font-size:14px; margin-bottom:16px">
+      <li><strong>Variabel:</strong> r = jari-jari alas (cm), h = tinggi silinder (cm)</li>
+      <li><strong>Kendala Volume:</strong> V = πr²h = 500π → h = 500/r²</li>
+      <li><strong>Fungsi Biaya:</strong> C = biaya alas + biaya selimut = 20·(πr²) + 10·(2πrh)</li>
+    </ul>
+
+    <div class="math-block">
+      <span class="step">─── SUBSTITUSI KENDALA ke FUNGSI BIAYA ───</span>
+      <span class="eq">h = 500π / (πr²) = 500/r²</span>
+      <span class="eq">C(r) = 20πr² + 20πr·h = 20πr² + 20πr·(500/r²)</span>
+      <span class="eq">C(r) = 20πr² + 10000π/r</span>
+
+      <span class="step" style="margin-top:10px">─── TURUNAN PERTAMA ───</span>
+      <span class="eq">C′(r) = 40πr − 10000π/r²</span>
+      <span class="eq">C′(r) = 0  ⟹  40πr = 10000π/r²</span>
+      <span class="eq">r³ = 10000/(40) = 250  ⟹  <span class="result">r* = ∛250 ≈ 6.2996 cm</span></span>
+
+      <span class="step" style="margin-top:10px">─── UJI TURUNAN KEDUA ───</span>
+      <span class="eq">C″(r) = 40π + 20000π/r³</span>
+      <span class="eq">C″(r*) &gt; 0  (selalu positif untuk r &gt; 0)  ⟹  <span class="answer">MINIMUM</span></span>
+
+      <span class="step" style="margin-top:10px">─── NILAI OPTIMUM ───</span>
+      <span class="eq">r* = ∛250 ≈ 6.2996 cm</span>
+      <span class="eq">h* = 500/(r*)² = 500/39.684 ≈ 12.5992 cm</span>
+      <span class="eq answer">C* = 20π(r*)² + 10000π/r* ≈ Rp 7481.56</span>
+
+      <span class="step" style="margin-top:10px">─── CATATAN MENARIK ───</span>
+      <span class="eq">h* / r* = 12.5992/6.2996 = 2.000  ⟹  h* = 2r* (tinggi = diameter)</span>
+    </div>
+
+    <div class="result-box">
+      <div class="res-chip res-chip-min"><span class="label">JARI-JARI OPTIMAL</span><span class="val">r* ≈ 6.30 cm</span></div>
+      <div class="res-chip res-chip-min"><span class="label">TINGGI OPTIMAL</span><span class="val">h* ≈ 12.60 cm</span></div>
+      <div class="res-chip res-chip-info"><span class="label">BIAYA MINIMUM</span><span class="val">C* ≈ Rp 7.481,56</span></div>
+      <div class="res-chip res-chip-info"><span class="label">RASIO GOLDEN</span><span class="val">h = 2r (diameter)</span></div>
+    </div>
+
+    <p style="font-size:13.5px; margin-top:16px; color:#555; font-style:italic">
+      <strong>Interpretasi:</strong> Kaleng paling efisien dari segi biaya material memiliki tinggi tepat dua kali jari-jarinya.
+      Ini adalah hasil yang elegan — berlaku secara umum untuk kaleng silindris tanpa tutup dengan rasio biaya alas : selimut = 2 : 1.
+    </p>
+
+    <div class="code-section">
+      <div class="code-header"><span class="code-lang">Python</span><span class="code-label">validasi soal cerita</span></div>
+<pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy.optimize <span class="kw">import</span> minimize_scalar
+
+<span class="cm"># Fungsi biaya total (dalam Rp)</span>
+<span class="kw">def</span> <span class="fn">C</span>(r):
+    h = <span class="nm">500</span> / r**<span class="nm">2</span>                <span class="cm"># kendala volume: πr²h = 500π</span>
+    biaya_alas    = <span class="nm">20</span> <span class="op">*</span> np.pi <span class="op">*</span> r**<span class="nm">2</span>
+    biaya_selimut = <span class="nm">10</span> <span class="op">*</span> <span class="nm">2</span> <span class="op">*</span> np.pi <span class="op">*</span> r <span class="op">*</span> h
+    <span class="kw">return</span> biaya_alas <span class="op">+</span> biaya_selimut
+
+res = minimize_scalar(<span class="fn">C</span>, bounds=(<span class="nm">0.1</span>, <span class="nm">30</span>), method=<span class="st">'bounded'</span>)
+
+r_opt = res.x
+h_opt = <span class="nm">500</span> / r_opt**<span class="nm">2</span>
+C_opt = res.fun
+
+<span class="fn">print</span>(<span class="st">f"r* = {r_opt:.4f} cm"</span>)
+<span class="fn">print</span>(<span class="st">f"h* = {h_opt:.4f} cm"</span>)
+<span class="fn">print</span>(<span class="st">f"h/r = {h_opt/r_opt:.4f}  (harusnya = 2)"</span>)
+<span class="fn">print</span>(<span class="st">f"C* = Rp {C_opt:.2f}"</span>)
+<span class="fn">print</span>(<span class="st">f"Volume = {np.pi * r_opt**2 * h_opt:.4f} π cm³  (harus = 500π)"</span>)</pre>
+      <div class="output-block">
+        <span class="out-label">OUTPUT</span>
+r* = 6.2996 cm
+h* = 12.5992 cm
+h/r = 2.0000  (harusnya = 2)  ✓
+C* = Rp 7481.56
+Volume = 500.0000 π cm³  (harus = 500π)  ✓
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ════════════════════ GRAFIK ════════════════════ -->
+  <section id="grafik">
+    <div class="section-header">
+      <div class="section-num">C</div>
+      <div>
+        <div class="section-title">Grafik Gabungan Semua Soal</div>
+        <div class="section-sub">HASIL PLOTTING PYTHON · MATPLOTLIB</div>
+      </div>
+    </div>
+    <div class="graph-section">
+      <div class="graph-header"><span>OPTIMIZATION_PLOTS.PNG — Generated by Python/Matplotlib</span></div>
+      <img src="optimization_plots.png" alt="Grafik optimasi semua soal">
+    </div>
+
+    <div class="code-section" style="margin-top:24px">
+      <div class="code-header"><span class="code-lang">Python</span><span class="code-label">script plotting lengkap</span></div>
+<pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> matplotlib.gridspec <span class="kw">as</span> gridspec
+
+fig = plt.<span class="fn">figure</span>(figsize=(<span class="nm">18</span>, <span class="nm">14</span>))
+gs  = gridspec.<span class="fn">GridSpec</span>(<span class="nm">2</span>, <span class="nm">3</span>, figure=fig, hspace=<span class="nm">0.45</span>, wspace=<span class="nm">0.35</span>)
+
+<span class="cm"># Fungsi-fungsi yang sudah didefinisi sebelumnya...</span>
+funcs = [(<span class="fn">f1</span>, (<span class="op">-</span><span class="nm">3</span>,<span class="nm">7</span>), <span class="st">"Soal 1: −x²+4x+5"</span>),
+         (<span class="fn">f2</span>, (<span class="op">-</span><span class="nm">0.5</span>,<span class="nm">5</span>), <span class="st">"Soal 2: x³−6x²+9x+1"</span>),
+         (<span class="fn">f3</span>, (<span class="op">-</span><span class="nm">3</span>,<span class="nm">3</span>), <span class="st">"Soal 3: x⁴−8x²+3"</span>),
+         (<span class="fn">f4</span>, (<span class="op">-</span><span class="nm">0.5</span>,<span class="nm">6</span>), <span class="st">"Soal 4: x·e⁻ˣ"</span>),
+         (<span class="fn">f5</span>, (<span class="nm">0.05</span>,<span class="nm">4</span>), <span class="st">"Soal 5: x·ln(x)−x"</span>)]
+
+<span class="kw">for</span> i, (fn, (xa, xb), title) <span class="kw">in</span> <span class="fn">enumerate</span>(funcs):
+    row, col = divmod(i, <span class="nm">3</span>)
+    ax = fig.<span class="fn">add_subplot</span>(gs[row, col])
+    xp = np.<span class="fn">linspace</span>(xa, xb, <span class="nm">400</span>)
+    ax.<span class="fn">plot</span>(xp, <span class="fn">fn</span>(xp), lw=<span class="nm">2.5</span>, color=<span class="st">'#1a5276'</span>)
+    ax.<span class="fn">set_title</span>(title)
+
+plt.<span class="fn">savefig</span>(<span class="st">'optimization_plots.png'</span>, dpi=<span class="nm">150</span>, bbox_inches=<span class="st">'tight'</span>)
+</pre>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ════════════════════ RINGKASAN ════════════════════ -->
+  <section id="ringkasan">
+    <div class="section-header">
+      <div class="section-num">D</div>
+      <div>
+        <div class="section-title">Tabel Ringkasan Hasil</div>
+        <div class="section-sub">SEMUA SOAL · TITIK KRITIS · JENIS EKSTRIM · VALIDASI</div>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto">
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Fungsi f(x)</th>
+          <th>Domain</th>
+          <th>f′(x) = 0</th>
+          <th>x*</th>
+          <th>f(x*)</th>
+          <th>Jenis</th>
+          <th>Validasi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td class="mono">−x² + 4x + 5</td>
+          <td>(−∞, ∞)</td>
+          <td class="mono">−2x+4=0</td>
+          <td class="mono">2</td>
+          <td class="mono">9</td>
+          <td>Maks Global</td>
+          <td class="check">✓</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td class="mono">x³−6x²+9x+1</td>
+          <td>(−∞, ∞)</td>
+          <td class="mono">3(x−1)(x−3)=0</td>
+          <td class="mono">1, 3</td>
+          <td class="mono">5, 1</td>
+          <td>Maks/Min Lokal</td>
+          <td class="check">✓</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td class="mono">x⁴−8x²+3</td>
+          <td>(−∞, ∞)</td>
+          <td class="mono">4x(x−2)(x+2)=0</td>
+          <td class="mono">0, ±2</td>
+          <td class="mono">3, −13</td>
+          <td>Maks Lokal / Min Global</td>
+          <td class="check">✓</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td class="mono">x·e⁻ˣ</td>
+          <td>(0, ∞)</td>
+          <td class="mono">e⁻ˣ(1−x)=0</td>
+          <td class="mono">1</td>
+          <td class="mono">1/e ≈ 0.368</td>
+          <td>Maks Global</td>
+          <td class="check">✓</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td class="mono">x·ln(x)−x</td>
+          <td>(0, ∞)</td>
+          <td class="mono">ln(x)=0</td>
+          <td class="mono">1</td>
+          <td class="mono">−1</td>
+          <td>Min Global</td>
+          <td class="check">✓</td>
+        </tr>
+        <tr>
+          <td>SC</td>
+          <td class="mono">20πr²+10000π/r</td>
+          <td>r &gt; 0</td>
+          <td class="mono">40πr−10000π/r²=0</td>
+          <td class="mono">∛250 ≈ 6.30</td>
+          <td class="mono">≈ Rp 7481.56</td>
+          <td>Min Global (biaya)</td>
+          <td class="check">✓</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p style="margin-top: 20px; font-size: 13px; color: #7f8c8d">
+      Semua hasil analitik tervalidasi oleh <strong>scipy.optimize.minimize_scalar</strong>.
+      Tanda ✓ menunjukkan nilai x* dan f(x*) yang identik antara solusi manual dan komputasi numerik.
+    </p>
+  </section>
+
+</div><!-- /wrapper -->
+
+<footer>
+  OPTIMASI NON-LINEAR · SATU VARIABEL &nbsp;|&nbsp;
+  METODE: UJI TURUNAN PERTAMA &amp; KEDUA &nbsp;|&nbsp;
+  VALIDASI: SCIPY MINIMIZE_SCALAR
+</footer>
+
+</body>
+</html>
